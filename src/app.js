@@ -1,41 +1,77 @@
-/* Entry point for the NodeJs Application */
-
-console.log("Starting my node js server")
-
 //{express} -> This destructuring will not work here as there is no propery express which is being exported, it exports a function named createApplication()
-const express = require('express')
+const express = require("express");
 
-//Creating a application
-const APP1 = express()
-const APP2 = express()
+//Getting variables from our environment
+require("dotenv").config();
 
-const PORT1 = 5000
-const PORT2 = 7777
+//Getting the function to connect to database
+const { dbconnect } = require("./config/database");
 
-const server2 = APP2.listen(PORT2,()=>{
-    console.log("Express Server 2 - started listening to requests at port: ",PORT2)
+//Getting the user model
+const { User } = require("./models/user");
+
+//For creating/Verfiying jwt tokens
+const jwt = require("jsonwebtoken");
+
+//for hashing the password
+const bcrypt = require("bcrypt");
+
+const cookieparser = require("cookie-parser");
+
+//Getting the validator helper functions
+const { validateSignUp, validateLogin } = require("./utils/validator");
+
+const {AppError} = require('./error/customerror')
+
+//Creating express application
+app = express();
+
+dbconnect()
+  .then(() => {
+    console.log("Connection to Database is Successful");
+
+    //Application server depends on database connection (just like wait_for_db command in django)
+    //Only start the application and start listening to incoming request when the database is connected successfully
+    const server = app.listen(process.env.PORT, () => {
+      console.log(
+        "Application started listening to request on server:",
+        process.env.PORT
+      );
+    });
+  })
+  .catch((err) => {
+    console.log("Database connection failed due to: ", err.message);
+    process.exit(1);
+  });
+
+//Getting middleware functions
+const { logger } = require("./middlewares/loggerMiddleware");
+
+//Logging Requests
+/* app.use needs reference to the function i.e. if i write logger() like this and call the function then it will call it
+synchronously and will throw a error */
+
+//ALL THE MIDDLEWARES ARE LISTED BELOW
+//Logging the requests
+app.use(logger);
+//Converting the Json Data from request to JS Object which can be saved to DB
+app.use(express.json());
+//Converting the URL Encoded form Data from request to JS Object which can be saved to DB
+app.use(express.urlencoded({ extended: true }));
+//Parsing the Cookie
+app.use(cookieparser());
+
+// const {router} = require('./routes/auth')
+const {router} = require('./routes/profile')
+app.use("/",router)
+
+//Handling all the errors - common error handler
+app.use((err, req, res, next) => {
+  const statusCode = err.statusCode || 500;
+  // const message = err.isOperational ? err.message : "Someting went wrong - Internal Server Error";
+  const message = err.message
+  res.status(statusCode).json({
+    "success":"false",
+    "message":message
+  })
 })
-
-APP1.get('/',(req,res)=>{
-    res.send("Hello World Node JS");
-})
-
-APP1.get('/hello',(req,res)=>{
-    res.send("Hello World other sideeeeeeeeeeeee");
-})
-
-APP1.get('/test',(req,res)=>{
-    res.send("Congratulations on geting to this page");
-})
-
-APP2.get('/',(req,res)=>{
-    res.send("Hello from the other side - Adelle");
-})
-
-const server1 = APP1.listen(PORT1,()=>{
-    console.log("Express Server 1 - started listening to requests at port: ",PORT1)
-})
-
-
-console.log("End of the file!");
-

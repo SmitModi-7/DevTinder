@@ -1,0 +1,20 @@
+router.post("/signup", validateSignUp, async (req, res, next) => {
+  try {
+    const password = req.body.password;
+    const hashPass = await bcrypt.hash(password, 12);
+
+    const user = await User({
+      firstName : req.body.firstName,
+      lastName : req.body.lastName,
+      email : req.body.email,
+      password : hashPass
+  });
+
+    //Saving the newly created user
+    await user.save();
+    res.status(201).send("User is created successfully")
+
+  } catch (err) {
+    next(err);
+  }
+});
