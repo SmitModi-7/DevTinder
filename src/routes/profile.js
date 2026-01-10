@@ -1,49 +1,49 @@
-const express = require('express')
-const {User} = require('../models/user')
-const {AppError} = require('../error/customerror')
-const {userAuth} = require('../middlewares/authMiddleware')
+const express = require("express");
+const { User } = require("../models/user");
+const { AppError } = require("../error/customerror");
+const { userAuth } = require("../middlewares/authMiddleware");
+const { validateUpdate } = require("../utils/validator");
 
+const router = express.Router();
 
-router = express.Router()
+router.get("/profile/view", userAuth, async (req, res, next) => {
+  try {
+    //Passing the user after authenticating
+    res.send(req.user);
+  } catch (err) {
+    next(err);
+  }
+});
 
-// //Get All the users
-// router.get("/feed", async (req, res, next) => {
-//   try {
-//       //Getting the list of all users
-//     const users = await User.find();
+router.patch("/profile/edit", userAuth, validateUpdate, async (req, res, next) => {
 
-//     //Getting the token
-//     const token = req.cookies.TokenVal;
-//     console.log(token);
-//     if (token) {
-//       const verified = jwt.verify(token, "SHHH_SECRET_KEY");
-//       console.log(verified);
-//     }else {
-//       throw new AppError("You're not authorized! Login to access",401)
-//     }
+  try {
+    const user = await User.findOneAndUpdate({
+      _id: req.user._id},{ firstName: req.body.firstName}, {new: true});
 
-//     // //Getting the list of all users
-//     // const users = await User.find();
-
-//     // console.log(verified);
-//     //Sending the list of user
-//     res.send(users);
-//   } catch (err) {
-//     next(err)
-//   }
-// });
-
-
-
-router.get("/profile", userAuth, async (req, res, next) => {
-    try {
-        //Passing the user after authenticating
-        res.send(req.user)
-    } catch(err) {
-        next(err);
+    if (!user) {
+        throw new AppError("User not found",401)
     }
-})
+    // user.save();
+    res.send(user);
+  } catch (err) {
+    next(err);
+  }
+});
 
+
+//APIS FROM THIS POINT ARE NOT REQUIRED FOR PRODUCTION
+//Get All the users
+router.get("/feed", userAuth, async (req, res, next) => {
+  try {
+    //Getting the list of all users
+    const users = await User.find();
+    //Sending the list of user
+    res.send(users);
+  } catch (err) {
+    next(err)
+  }
+});
 
 // //Get user by email
 // app.get("/user", async (req, res) => {
@@ -66,7 +66,6 @@ router.get("/profile", userAuth, async (req, res, next) => {
 //     res.status(400).send("Something went wrong: " + err.message);
 //   }
 // });
-
 
 // //Get user by email
 // app.get("/user", async (req, res) => {
@@ -159,4 +158,4 @@ router.get("/profile", userAuth, async (req, res, next) => {
 //   }
 // });
 
-module.exports = {router}
+module.exports = router;

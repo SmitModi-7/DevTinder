@@ -7,21 +7,8 @@ require("dotenv").config();
 //Getting the function to connect to database
 const { dbconnect } = require("./config/database");
 
-//Getting the user model
-const { User } = require("./models/user");
-
-//For creating/Verfiying jwt tokens
-const jwt = require("jsonwebtoken");
-
-//for hashing the password
-const bcrypt = require("bcrypt");
-
+//Parsing the cookie to convert it into JS object
 const cookieparser = require("cookie-parser");
-
-//Getting the validator helper functions
-const { validateSignUp, validateLogin } = require("./utils/validator");
-
-const {AppError} = require('./error/customerror')
 
 //Creating express application
 app = express();
@@ -61,9 +48,15 @@ app.use(express.urlencoded({ extended: true }));
 //Parsing the Cookie
 app.use(cookieparser());
 
-// const {router} = require('./routes/auth')
-const {router} = require('./routes/profile')
-app.use("/",router)
+const authRouter = require('./routes/auth')
+const profileRouter = require('./routes/profile')
+const requestRouter = require('./routes/request')
+const userRouter = require('./routes/user')
+
+app.use("/",authRouter)
+app.use("/",profileRouter)
+app.use("/",requestRouter)
+app.use("/",userRouter)
 
 //Handling all the errors - common error handler
 app.use((err, req, res, next) => {

@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 const validator = require("validator");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcrypt");
 
 const UserSchema = mongoose.Schema(
   {
@@ -91,6 +93,24 @@ const UserSchema = mongoose.Schema(
   },
   { timestamps: true }
 );
+
+
+UserSchema.methods.getJWT = async function() {
+  const user = this
+  //Creating auth token
+  const token = await jwt.sign({_id:user._id},process.env.SECRET_KEY)
+  return token
+}
+
+UserSchema.methods.validatePassword = async function(userInputPass) {
+  const user = this
+  //Getting hashed user password
+  const userHashPass = user.password;
+  //Comparing hashed password with original passwrod
+  const validatePassword = await bcrypt.compare(userInputPass, userHashPass);
+  //If password is correct it will return true
+  return validatePassword
+}
 
 const User = mongoose.model("User", UserSchema);
 module.exports = { User };

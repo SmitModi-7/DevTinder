@@ -1,17 +1,18 @@
 const {User} = require('../models/user')
+const {AppError} = require('../error/customerror')
 const jwt = require('jsonwebtoken')
 
 const userAuth = async(req, res ,next) => {
     try {
         //Getting the token from cookie
-        const token = req.cookies.TokenVal
+        const token = req.cookies.tokenVal
         if (!token) {
             //Unauthorized to access profile
             throw new AppError("Login to access profile",401)
         }
 
         //Finding the user
-        const decoded = jwt.verify(token, "SHHH_SECRET_KEY")
+        const decoded = jwt.verify(token, process.env.SECRET_KEY)
 
         const user = await User.findOne({
             _id: decoded._id

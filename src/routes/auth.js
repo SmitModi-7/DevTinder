@@ -3,9 +3,8 @@ const { validateSignUp, validateLogin } = require("../utils/validator");
 const {User} = require('../models/user')
 const bcrypt = require("bcrypt");
 const { AppError } = require("../error/customerror");
-const jwt = require("jsonwebtoken");
 
-router = express.Router()
+const router = express.Router()
 
 // Add a new user
 router.post("/signup", validateSignUp, async (req, res, next) => {
@@ -46,20 +45,18 @@ router.post("/login", validateLogin, async (req, res, next) => {
         throw new AppError("Invalid Credentials! Please enter valid email/password", 401)
     }
 
-    //Getting hashed user password
-    const userHashPass = user.password;
-    //Comparing hashed password with original passwrod
-    const validatePassword = await bcrypt.compare(userPass, userHashPass);
+    //Validating password
+    const validatePassword = await user.validatePassword(userPass);
 
     if (!validatePassword) {
       throw new AppError("Invalid Credentials! Please enter valid email/password", 401)
     }
 
     //Creating auth token
-    const token = jwt.sign({_id:user._id},"SHHH_SECRET_KEY")
+    const token = await user.getJWT()
 
     //Setting the token in cookie
-    res.cookie("TokenVal", token, {
+    res.cookie("tokenVal", token, {
         httpOnly: true,  //Against XSS protection -> attackers cant read JS
         secure: true,    //Cookies will only be send with https request in encrypted format
         sameSite: "lax", //CSRF request cant be made
@@ -73,4 +70,17 @@ router.post("/login", validateLogin, async (req, res, next) => {
   }
 });
 
-module.exports = { router };
+
+router.post("/logout",async (req, res, next) => {
+  try
+  {
+    //Clearing cookies - //Logging out
+    res.clearCookie("tokenVal")
+    res.send("Logout Succesfull")
+
+  } catch(err) {
+    next(err);
+  }
+})
+
+module.exports = router;

@@ -1,0 +1,56 @@
+const express = require("express");
+const router = express.Router();
+const { userAuth } = require("../middlewares/authMiddleware");
+const { connectionRequestModel } = require("../models/connectionRequests");
+
+const CONN_REQ_USER_FIELDS =
+  "firstName middleName lastName age gender profilePhoto aboutMe skills";
+
+router.get("/user/requests", userAuth, async (req, res, next) => {
+  try {
+    //Validations:
+    //Loggedinuser = Touser to access the data
+    //Only users interested in should be shown
+    const requestData = await connectionRequestModel
+      .find({
+        toUserId: req.user._id,
+        status: "interested",
+      })
+      .populate("fromUserId", CONN_REQ_USER_FIELDS); //Just like JOIN -> getting the field from user model i.e.  collection/table
+
+    requestData.map((row) => row.fromUserId)
+
+    res.json({
+      Message: "Kindly find the connection requests:",
+      Requests: requestData,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/user/connections", userAuth, async (req, res, next) => {
+  //To User or From User -> Request User(Logged in user)
+  //Status -> Accepted
+  try {
+    //Getting the logged in user
+    const loggedInUser = req.user._id;
+    const userConnections = await connectionRequestModel.find({
+      $or: [
+        { fromUserId: loggedInUser, status: "accepted" },
+        { toUserId: loggedInUser, status: "accepted" },
+      ],
+    })
+    .populate("fromUserId", CONN_REQ_USER_FIELDS)
+    .populate("toUserId", CONN_REQ_USER_FIELDS);
+
+    res.json({
+      Message: "Find the user connections",
+      Data: userConnections,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

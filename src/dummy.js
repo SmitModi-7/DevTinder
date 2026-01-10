@@ -50,7 +50,7 @@ router.post("/login", async (req, res, next) => {
     }
     console.log("here")
     const token = jwt.sign({_id:user._id},"TOPSECRET")
-    res.cookie("TokenVal", token, {
+    res.cookie("tokenVal", token, {
     })
     console.log(token);
 
